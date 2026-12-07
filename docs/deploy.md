@@ -4,8 +4,8 @@ Both packages use the deployer's address-based namespace. The address below
 is illustrative; replace it with the address of the key you deploy from.
 
 ```text
-score:    gno.land/p/<g1-address>/score
-registry: gno.land/r/<g1-address>/registry
+score:    gno.land/p/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/score
+registry: gno.land/r/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/registry
 ```
 
 Address namespaces need no registration. Named namespaces
@@ -45,12 +45,12 @@ The registry imports the score package, so score must be on chain first.
 
 ```sh
 gnokey maketx addpkg \
-  -pkgpath "gno.land/p/<g1-address>/score" \
-  -pkgdir ./gno.land/p/<g1-address>/score \
-  -gas-fee 5000ugnot -gas-wanted 5000000 \
+  -pkgpath "gno.land/p/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/score" \
+  -pkgdir ./gno.land/p/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/score \
+  -gas-fee 20000ugnot -gas-wanted 15000000 \
   -chainid onyx-1 \
   -remote https://rpc.onyx.testnets.gno.land:443 \
-  -max-deposit 1000000ugnot \
+  -max-deposit 5000000ugnot \
   <key-name>
 ```
 
@@ -58,12 +58,12 @@ gnokey maketx addpkg \
 
 ```sh
 gnokey maketx addpkg \
-  -pkgpath "gno.land/r/<g1-address>/registry" \
-  -pkgdir ./gno.land/r/<g1-address>/registry \
-  -gas-fee 5000ugnot -gas-wanted 5000000 \
+  -pkgpath "gno.land/r/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/registry" \
+  -pkgdir ./gno.land/r/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/registry \
+  -gas-fee 20000ugnot -gas-wanted 15000000 \
   -chainid onyx-1 \
   -remote https://rpc.onyx.testnets.gno.land:443 \
-  -max-deposit 1000000ugnot \
+  -max-deposit 5000000ugnot \
   <key-name>
 ```
 
@@ -75,18 +75,18 @@ If the package is not enabled a few seconds after the transaction, check
 ```sh
 # read the rendered leaderboard (gas-free)
 gnokey query vm/qrender \
-  -data "gno.land/r/<g1-address>/registry:" \
+  -data "gno.land/r/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/registry:" \
   -remote https://rpc.onyx.testnets.gno.land:443
 
 # submit an assessment
 gnokey maketx call \
-  -pkgpath "gno.land/r/<g1-address>/registry" \
+  -pkgpath "gno.land/r/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/registry" \
   -func Submit \
-  -args "gno.land/r/demo/counter" 80 70 90 100 "solid docs and tests" \
-  -gas-fee 5000ugnot -gas-wanted 5000000 \
+  -args "gno.land/r/demo/counter" -args 80 -args 70 -args 90 -args 100 -args "solid docs and tests" \
+  -gas-fee 20000ugnot -gas-wanted 15000000 \
   -chainid onyx-1 \
   -remote https://rpc.onyx.testnets.gno.land:443 \
   <key-name>
 ```
 
-The browser view is `https://latest.testnets.gno.land/r/<g1-address>/registry`.
+The browser view is `https://latest.testnets.gno.land/r/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/registry`.

@@ -22,6 +22,24 @@ gno lint ./gno.land/...     # clean
 To deploy the scoring package and the registry yourself, see
 [docs/deploy.md](docs/deploy.md).
 
+## Live deployment (Onyx testnet, `onyx-1`)
+
+Both packages are deployed and enabled:
+
+| Package | Pkgpath | Deploy height |
+|---|---|---:|
+| scoring library | `gno.land/p/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/score` | 1682522 |
+| registry realm | `gno.land/r/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/registry` | 1682531 |
+
+Browser view:
+<https://latest.testnets.gno.land/r/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/registry>
+
+A live assessment was submitted at height 1682660 (score 87, fingerprint
+`7823c165dd4e34895b3573c3fca2f5dcadd25b28f6ec2644151ffe3a7471d534`) and is
+visible in the rendered leaderboard. A second identical submission returned
+`error: reviewer already assessed this subject`, confirming the duplicate guard
+on chain.
+
 ## What it does
 
 A reviewer calls `Submit` with four integer dimensions (0–100) and a note:
@@ -49,11 +67,14 @@ last ten assessments, suitable for direct display by gnoweb.
 ## Package layout
 
 ```
-gno.land/p/realmquality/score   pure scoring library: Clamp, Total,
-                                Fingerprint, Verdict, Drift
-gno.land/r/realmquality/registry stateful realm: Submit, Average, Count,
-                                AssessmentAt, Best, Render
+gno.land/p/<g1-address>/score     pure scoring library: Clamp, Total,
+                                  Fingerprint, Verdict, Drift
+gno.land/r/<g1-address>/registry  stateful realm: Submit, Average, Count,
+                                  AssessmentAt, Best, Render
 ```
+
+Both use the deployer's address-based namespace, so no namespace registration
+is required. Replace `<g1-address>` with the address of your own key.
 
 The scoring library is a pure package with no realm imports. It can be reused
 by other realms without touching the registry's state.
@@ -66,8 +87,22 @@ gno test ./gno.land/...
 
 # exercise the deployed realm (after deploy)
 gnokey query vm/qrender \
-  -data "gno.land/r/<your-address>/registry:" \
+  -data "gno.land/r/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/registry:" \
   -remote https://rpc.onyx.testnets.gno.land:443
+```
+
+Submitting an assessment: note that `-args` is repeated once per argument,
+not comma-separated.
+
+```sh
+gnokey maketx call \
+  -pkgpath "gno.land/r/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/registry" \
+  -func Submit \
+  -args "gno.land/r/demo/counter" -args 80 -args 70 -args 90 -args 100 \
+  -args "solid docs and tests" \
+  -gas-fee 20000ugnot -gas-wanted 15000000 \
+  -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 \
+  <key-name>
 ```
 
 Test coverage by package: score 9 tests (weights, clamp, fingerprint

@@ -18,3 +18,15 @@ jobs:
         run: "$(go env GOPATH)/bin/gno" test ./gno.land/...
       - name: Lint
         run: "$(go env GOPATH)/bin/gno" lint ./gno.land/...
+
+  client:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Test client
+        run: python -m unittest discover -s tests -v
+      - name: Check client help
+        run: python scripts/rq.py --help

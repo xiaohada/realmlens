@@ -1,134 +1,120 @@
-# RealmQuality — on-chain quality signals for gno.land realms
+# RealmQuality
 
-RealmQuality is a gno.land realm where reviewers publish structured quality
-assessments of other realms. Each assessment is scored on-chain, stamped with a
-SHA-256 fingerprint, and aggregated into a leaderboard that anyone can read
-with a gas-free query.
+Review a gno.land realm, record the result on chain, and let anyone read the
+leaderboard without paying gas.
 
-The problem it solves: gno.land has no standard signal for "is this realm worth
-using". Source code is public, but a new user still has to read the code and
-run the tests themselves to judge quality. RealmQuality makes that judgement
-explicit, attributable to a reviewer, and queryable from the chain.
+A reviewer scores four dimensions. An on-chain realm stores the scores, a
+SHA-256 fingerprint of the assessment, and the reviewer address, then serves an
+aggregate ranking through `Render`. The fingerprint is deterministic: the same
+rating with the same note produces the same hash, so a claim can be checked
+against the original submission.
 
-## Install and run
-
-The two packages live under `gno.land/`. From this directory:
+## Run it
 
 ```sh
-gno test ./gno.land/...     # 17 tests, both packages
-gno lint ./gno.land/...     # clean
+gno test ./gno.land/...          # 17 tests
+gno lint ./gno.land/...          # clean
+python -m unittest discover -s tests -v   # client: 7 tests
 ```
 
-To deploy the scoring package and the registry yourself, see
+Score a repository on your machine and get the exact submit command:
+
+```sh
+python scripts/rq.py inspect . \
+  --subject gno.land/r/demo/counter \
+  --reviewer g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq
+```
+
+Read the live leaderboard:
+
+```sh
+python scripts/rq.py query
+```
+
+Both commands work with the deployed realm on Onyx. Deployment steps are in
 [docs/deploy.md](docs/deploy.md).
 
-## Live deployment (Onyx testnet, `onyx-1`)
+## What the client does
 
-Both packages are deployed and enabled:
+`rq.py` counts evidence in a local repository: test files and test functions,
+CI test invocation, README sections and runnable blocks, a public git remote,
+and pkgpaths mentioned in the README. It proposes a score for each dimension.
+It prints the evidence beside each number and emits a ready-to-run `gnokey
+maketx call` command. The reviewer decides whether the evidence deserves the
+proposed score; the chain only stores what the reviewer submits.
 
-| Package | Pkgpath | Deploy height |
-|---|---|---:|
-| scoring library | `gno.land/p/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/score` | 1682522 |
-| registry realm | `gno.land/r/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/registry` | 1682531 |
+`rq.py fingerprint` reproduces the on-chain hash exactly. The value recorded at
+height 1682660 is `7823c165dd4e34895b3573c3fca2f5dcadd25b28f6ec2644151ffe3a7471d534`,
+which the Python client and the Gno package both compute from the same fields:
 
-Browser view:
-<https://latest.testnets.gno.land/r/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/registry>
+```sh
+python scripts/rq.py fingerprint gno.land/r/demo/counter \
+  g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq 80 70 90 100 "solid docs and tests"
+```
 
-A live assessment was submitted at height 1682660 (score 87, fingerprint
-`7823c165dd4e34895b3573c3fca2f5dcadd25b28f6ec2644151ffe3a7471d534`) and is
-visible in the rendered leaderboard. A second identical submission returned
-`error: reviewer already assessed this subject`, confirming the duplicate guard
-on chain.
+## Scoring
 
-## What it does
-
-A reviewer calls `Submit` with four integer dimensions (0–100) and a note:
-
-| Dimension | Weight | What it measures |
+| Dimension | Weight | Meaning |
 |---|---:|---|
-| Tests | 30 | Presence of `_test.gno` files and meaningful assertions |
+| Tests | 30 | `_test.gno` files and meaningful assertions |
 | Docs | 15 | README clarity and inline comments |
 | Reproducibility | 25 | Public repo plus a one-command way to run it |
 | Deployment | 30 | Live on testnet or mainnet at a known pkgpath |
 
-`Total = (tests*30 + docs*15 + repro*25 + deployment*30) / 100`, using integer
-arithmetic so every node computes the same result. Values are clamped to 0–100
-before scoring.
+`Total = (tests*30 + docs*15 + repro*25 + deployment*30) / 100`. Integer
+arithmetic keeps every node in agreement. Values are clamped to 0–100 before
+scoring.
 
-Each assessment is stored with a content fingerprint: SHA-256 over a
-length-prefixed canonical encoding of the scored fields plus the note. The
-reviewer address and the assessment time are excluded, so the same evaluation
-always produces the same fingerprint. A reviewer can submit at most one
-assessment per subject realm.
+Fingerprint input is a length-prefixed canonical encoding of `subject`,
+`reviewer`, the four scores, and `note`. Reviewer address and timestamp are
+part of the assessment but excluded from the hash, so the same evaluation by
+the same reviewer always yields the same fingerprint.
 
-`Render` returns a Markdown leaderboard (average score, review count) and the
-last ten assessments, suitable for direct display by gnoweb.
+## Live deployment
 
-## Package layout
+Onyx testnet, chain `onyx-1`.
+
+| Package | Pkgpath | Height |
+|---|---|---:|
+| scoring library | `gno.land/p/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/score` | 1682522 |
+| registry realm | `gno.land/r/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/registry` | 1682531 |
+
+<https://latest.testnets.gno.land/r/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/registry>
+
+An assessment was submitted at height 1682660 (score 87). A second identical
+submission returned `error: reviewer already assessed this subject`, verifying
+the duplicate guard on chain.
+
+## Layout
 
 ```
-gno.land/p/<g1-address>/score     pure scoring library: Clamp, Total,
-                                  Fingerprint, Verdict, Drift
-gno.land/r/<g1-address>/registry  stateful realm: Submit, Average, Count,
-                                  AssessmentAt, Best, Render
+gno.land/p/<g1-address>/score      pure scoring: Clamp, Total, Fingerprint, Verdict, Drift
+gno.land/r/<g1-address>/registry   state: Submit, Average, Count, AssessmentAt, Best, Render
+scripts/rq.py                      off-chain evidence scan, fingerprint, leaderboard query
+tests/test_rq.py                   client tests
 ```
 
-Both use the deployer's address-based namespace, so no namespace registration
-is required. Replace `<g1-address>` with the address of your own key.
-
-The scoring library is a pure package with no realm imports. It can be reused
-by other realms without touching the registry's state.
-
-## Verification
-
-```sh
-# run all tests
-gno test ./gno.land/...
-
-# exercise the deployed realm (after deploy)
-gnokey query vm/qrender \
-  -data "gno.land/r/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/registry:" \
-  -remote https://rpc.onyx.testnets.gno.land:443
-```
-
-Submitting an assessment: note that `-args` is repeated once per argument,
-not comma-separated.
-
-```sh
-gnokey maketx call \
-  -pkgpath "gno.land/r/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/registry" \
-  -func Submit \
-  -args "gno.land/r/demo/counter" -args 80 -args 70 -args 90 -args 100 \
-  -args "solid docs and tests" \
-  -gas-fee 20000ugnot -gas-wanted 15000000 \
-  -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 \
-  <key-name>
-```
-
-Test coverage by package: score 9 tests (weights, clamp, fingerprint
-stability and sensitivity, verdict bands, drift), registry 8 tests (submit and
-readback, duplicate rejection, multi-reviewer aggregation, empty-subject
-rejection, reviewer tracking, audit readback, render, best-subject selection).
+Both packages use the deployer's address namespace, so no namespace
+registration is needed. The scoring package imports no realm and can be reused
+elsewhere.
 
 ## Limits
 
-- Scores are submitted by humans. The chain guarantees that a score was
-  submitted by a given address and cannot be silently changed; it does not
-  guarantee that the score is accurate. Treat the leaderboard as a set of
-  opinions, not an audit.
-- One address can register many keys, so a determined sybil can still cast
-  multiple assessments. The `seen` map prevents double-voting per address only.
-- `unsafe.OriginCaller()` is used to identify the reviewer. A malicious realm
-  can forward a user's call, so an EOA interacting with an untrusted realm
-  could have an assessment submitted in its name. For a non-financial
-  reputation signal this is acceptable, but it is not suitable for access
-  control or payments.
-- Dimensions are coarse integers. There is no partial credit within a point
-  and no automatic source-code analysis; a reviewer must read the code.
-- `Drift` is provided in the scoring library for reviewers building their own
-  tooling. The registry does not currently call it on submission.
-- No mainnet deployment is included. Testnet state may be reset between
-  coordinated upgrades.
+- Scores are human opinions. The chain proves who submitted a score and that it
+  cannot be changed silently; it does not prove the score is accurate.
+- One address can create many keys. The `seen` map blocks double-voting per
+  address, not per person.
+- `unsafe.OriginCaller()` identifies the caller. A malicious realm can forward
+  a call, so an EOA interacting with an untrusted realm could have an assessment
+  submitted in its name. Not suitable for access control or payments.
+- `rq.py` scores countable signals only. It cannot judge whether tests assert
+  anything meaningful or whether documentation is correct. Its output is a
+  proposal for a reviewer.
+- Deployment scoring from the README is one signal, not a live reachability
+  check. Use `rq.py query` to confirm a realm is actually responding.
+- Dimensions are coarse integers. `Drift` is available for custom tooling but
+  the registry does not call it on submission.
+- No mainnet deployment. Testnet state may reset during coordinated upgrades.
 
 ## License
 

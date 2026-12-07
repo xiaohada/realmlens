@@ -1,0 +1,5 @@
+.gocache-*/
+*.exe
+.DS_Store
+docs/frame_*.png
+video_build/

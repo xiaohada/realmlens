@@ -1,0 +1,53 @@
+=== RUN   TestTotalWeighted
+--- PASS: TestTotalWeighted (0.00s)
+--- GAS:  366344
+=== RUN   TestTotalClamped
+--- PASS: TestTotalClamped (0.00s)
+--- GAS:  366510
+=== RUN   TestClampBounds
+--- PASS: TestClampBounds (0.00s)
+--- GAS:  358080
+=== RUN   TestFingerprintStable
+--- PASS: TestFingerprintStable (0.00s)
+--- GAS:  2917617
+=== RUN   TestFingerprintIgnoresDynamicFields
+--- PASS: TestFingerprintIgnoresDynamicFields (0.00s)
+--- GAS:  2915295
+=== RUN   TestFingerprintChangesWithContent
+--- PASS: TestFingerprintChangesWithContent (0.00s)
+--- GAS:  2914493
+=== RUN   TestFingerprintNoDelimiterCollision
+--- PASS: TestFingerprintNoDelimiterCollision (0.00s)
+--- GAS:  2909797
+=== RUN   TestVerdict
+--- PASS: TestVerdict (0.00s)
+--- GAS:  375701
+=== RUN   TestDrift
+--- PASS: TestDrift (0.00s)
+--- GAS:  362090
+ok      .\gno.land\p\g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq\score 	0.97s
+=== RUN   TestSubmitAndReadback
+--- PASS: TestSubmitAndReadback (0.01s)
+--- GAS:  1818418
+=== RUN   TestDuplicateRejected
+--- PASS: TestDuplicateRejected (0.00s)
+--- GAS:  1824755
+=== RUN   TestDifferentReviewerAllowed
+--- PASS: TestDifferentReviewerAllowed (0.00s)
+--- GAS:  3231504
+=== RUN   TestEmptySubjectRejected
+--- PASS: TestEmptySubjectRejected (0.00s)
+--- GAS:  478123
+=== RUN   TestHasAssessed
+--- PASS: TestHasAssessed (0.00s)
+--- GAS:  1802825
+=== RUN   TestAssessmentAtAudit
+--- PASS: TestAssessmentAtAudit (0.00s)
+--- GAS:  1817967
+=== RUN   TestRenderContainsLeaderboard
+--- PASS: TestRenderContainsLeaderboard (0.00s)
+--- GAS:  5642999
+=== RUN   TestBest
+--- PASS: TestBest (0.00s)
+--- GAS:  3300475
+ok      .\gno.land\r\g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq\registry 	0.98s

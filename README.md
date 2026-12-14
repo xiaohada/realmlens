@@ -1,13 +1,8 @@
 # RealmQuality
 
-Review a gno.land realm, record the result on chain, and let anyone read the
-leaderboard without paying gas.
+Score a gno.land realm, write the result on chain, and let anyone read the leaderboard without paying gas.
 
-A reviewer scores four dimensions. An on-chain realm stores the scores, a
-SHA-256 fingerprint of the assessment, and the reviewer address, then serves an
-aggregate ranking through `Render`. The fingerprint is deterministic: the same
-rating with the same note produces the same hash, so a claim can be checked
-against the original submission.
+A review is four numbers. The realm stores those numbers, the reviewer address, and a SHA-256 fingerprint of the assessment; `Render` turns them into a ranking. The fingerprint is there on purpose. Same scores and same note give the same hash, so a published claim can be checked against what was actually submitted, and a score can't be quietly rewritten afterwards.
 
 ## Run it
 
@@ -31,21 +26,15 @@ Read the live leaderboard:
 python scripts/rq.py query
 ```
 
-Both commands work with the deployed realm on Onyx. Deployment steps are in
-[docs/deploy.md](docs/deploy.md).
+Both commands work against the deployed realm on Onyx. Deployment steps are in [docs/deploy.md](docs/deploy.md).
 
 ## What the client does
 
-`rq.py` counts evidence in a local repository: test files and test functions,
-CI test invocation, README sections and runnable blocks, a public git remote,
-and pkgpaths mentioned in the README. It proposes a score for each dimension.
-It prints the evidence beside each number and emits a ready-to-run `gnokey
-maketx call` command. The reviewer decides whether the evidence deserves the
-proposed score; the chain only stores what the reviewer submits.
+`rq.py` scans a local repository for things you can actually count: `_test.gno` files and test functions, whether CI runs `gno test`, README sections and runnable blocks, a public git remote, and pkgpaths named in the README. It proposes a score for each dimension, shows the evidence next to each number, and prints a `gnokey maketx call` command you can run as-is.
 
-`rq.py fingerprint` reproduces the on-chain hash exactly. The value recorded at
-height 1682660 is `7823c165dd4e34895b3573c3fca2f5dcadd25b28f6ec2644151ffe3a7471d534`,
-which the Python client and the Gno package both compute from the same fields:
+The proposal isn't the verdict. The reviewer reads the code and decides whether the evidence earns those numbers. The chain stores exactly what the reviewer submits, nothing else.
+
+`rq.py fingerprint` reproduces the on-chain hash byte for byte. The assessment recorded at height 1682660 hashes to `7823c165dd4e34895b3573c3fca2f5dcadd25b28f6ec2644151ffe3a7471d534`, computed the same way by the Python client and the Gno package:
 
 ```sh
 python scripts/rq.py fingerprint gno.land/r/demo/counter \
@@ -61,18 +50,13 @@ python scripts/rq.py fingerprint gno.land/r/demo/counter \
 | Reproducibility | 25 | Public repo plus a one-command way to run it |
 | Deployment | 30 | Live on testnet or mainnet at a known pkgpath |
 
-`Total = (tests*30 + docs*15 + repro*25 + deployment*30) / 100`. Integer
-arithmetic keeps every node in agreement. Values are clamped to 0–100 before
-scoring.
+`Total = (tests*30 + docs*15 + repro*25 + deployment*30) / 100`. Integer arithmetic keeps every node in agreement. Values are clamped to 0–100 before scoring.
 
-Fingerprint input is a length-prefixed canonical encoding of `subject`,
-`reviewer`, the four scores, and `note`. Reviewer address and timestamp are
-part of the assessment but excluded from the hash, so the same evaluation by
-the same reviewer always yields the same fingerprint.
+Fingerprint input is a length-prefixed canonical encoding of `subject`, `reviewer`, the four scores, and `note`. Reviewer address and timestamp stay in the assessment but are left out of the hash, so the same evaluation by the same reviewer always yields the same fingerprint.
 
 ## Live deployment
 
-Onyx testnet, chain `onyx-1`.
+Onyx testnet, chain `onyx-1`. Both packages passed GPAS on 2026-12-07.
 
 | Package | Pkgpath | Height |
 |---|---|---:|
@@ -81,9 +65,9 @@ Onyx testnet, chain `onyx-1`.
 
 <https://latest.testnets.gno.land/r/g1zm3e7pglvypkyy87uma4zckmalrqzuuuhdzwtq/registry>
 
-An assessment was submitted at height 1682660 (score 87). A second identical
-submission returned `error: reviewer already assessed this subject`, verifying
-the duplicate guard on chain.
+An assessment at height 1682660 scored 87. A second identical submission returned `error: reviewer already assessed this subject`, so the duplicate guard is verified on chain rather than only in source.
+
+One thing to flag: Gnome Tavern changed its rules on 2026-12-11 and now requires a mainnet deployment for judging. This Onyx deployment is the working testnet version. The deploy key and commands are ready; this section will be updated once the mainnet build is live.
 
 ## Layout
 
@@ -94,27 +78,19 @@ scripts/rq.py                      off-chain evidence scan, fingerprint, leaderb
 tests/test_rq.py                   client tests
 ```
 
-Both packages use the deployer's address namespace, so no namespace
-registration is needed. The scoring package imports no realm and can be reused
-elsewhere.
+Both packages use the deployer's address namespace, so no namespace registration is needed. The scoring package imports no realm and can be reused elsewhere.
 
 ## Limits
 
-- Scores are human opinions. The chain proves who submitted a score and that it
-  cannot be changed silently; it does not prove the score is accurate.
-- One address can create many keys. The `seen` map blocks double-voting per
-  address, not per person.
-- `unsafe.OriginCaller()` identifies the caller. A malicious realm can forward
-  a call, so an EOA interacting with an untrusted realm could have an assessment
-  submitted in its name. Not suitable for access control or payments.
-- `rq.py` scores countable signals only. It cannot judge whether tests assert
-  anything meaningful or whether documentation is correct. Its output is a
-  proposal for a reviewer.
-- Deployment scoring from the README is one signal, not a live reachability
-  check. Use `rq.py query` to confirm a realm is actually responding.
-- Dimensions are coarse integers. `Drift` is available for custom tooling but
-  the registry does not call it on submission.
-- No mainnet deployment. Testnet state may reset during coordinated upgrades.
+Worth being direct about what this does not do:
+
+- A score is a human opinion. The chain proves who submitted it and that it wasn't changed silently. It does not prove the score is right.
+- One address can hold many keys. The `seen` map blocks double-voting per address, not per person.
+- `unsafe.OriginCaller()` identifies the caller. A malicious realm can forward a call, so an EOA interacting with an untrusted realm could have an assessment submitted in its name. Don't use it for access control or payments.
+- `rq.py` only scores signals it can count. It can't tell whether a test asserts something meaningful or whether the docs are correct. Treat its output as a proposal for a reviewer, not a verdict.
+- Deployment scoring reads the README. It is not a live reachability check. Use `rq.py query` to confirm a realm actually responds.
+- Dimensions are coarse integers. `Drift` is available for custom tooling but the registry doesn't call it on submission.
+- Not on mainnet yet, which Gnome Tavern now requires. Testnet state may also reset during coordinated upgrades.
 
 ## License
 
